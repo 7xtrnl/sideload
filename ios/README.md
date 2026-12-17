@@ -84,6 +84,10 @@ On iPadOS 26.4 or newer, the pairing file must be a **Remote Pairing** file. The
 
 Certificates > **Export for LiveContainer (.p12)** creates a password-protected `.p12` file in Files under `On My iPad > LocalHub > Exports`. In LiveContainer: Settings > Import Certificate > choose the `.p12` file > enter the same password.
 
+## Troubleshooting
+
+- **Sign-in fails with "Could not get Apple sign-in data" or an HTTP 401 / 503 error from Apple.** Apple changed its sign-in checks in November 2026. The old on-device anisette method gets HTTP 401 from Apple's PTM/TK step, and an old Mac identity gets HTTP 503 or error -22410. LocalHub 0.2.1 and newer use Mac-based anisette servers (the same ones as the PC Local Sideloader) and a current Mac identity to get around these changes. Check your internet connection, wait a minute, and try again. The public anisette servers can be busy.
+
 ## Limitations
 
 - A VPN tunnel must be connected when you install, refresh, or remove apps. With WireGuard, keep LocalHub open while it works; WireGuard also stops in Airplane Mode.
