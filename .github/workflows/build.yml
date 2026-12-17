@@ -1,0 +1,105 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # GitHub-hosted macOS runner. It has Xcode and Homebrew.
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Locate project
+        run: |
+          set -euo pipefail
+          if [ -f project.yml ]; then
+            dir="."
+          elif [ -f ios/project.yml ]; then
+            dir="ios"
+          else
+            echo "project.yml not found in the repository root or in ios/." >&2
+            exit 1
+          fi
+          echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
+          echo "Project folder: $dir"
+
+      - name: Select newest Xcode
+        run: |
+          set -euo pipefail
+          echo "Installed Xcodes:"
+          ls -d /Applications/Xcode*.app || true
+          NEWEST=$(ls -d /Applications/Xcode*.app | sort | tail -n 1)
+          echo "Using: $NEWEST"
+          sudo xcode-select -s "$NEWEST/Contents/Developer"
+          xcodebuild -version
+          swift --version
+
+      - name: Fetch engine dependencies
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          bash scripts/fetch-deps.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcodegen generate --spec project.yml
+
+      - name: Build (unsigned)
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          xcodebuild \
+            -project LocalHub.xcodeproj \
+            -scheme LocalHub \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          if [ -z "$APP" ]; then
+            echo "No .app bundle was built."
+            exit 1
+          fi
+          echo "App bundle: $APP"
+          rm -rf Payload LocalHub.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry LocalHub.ipa Payload
+          ls -lh LocalHub.ipa
+          shasum -a 256 LocalHub.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalHub-unsigned-ipa
+          path: ${{ env.PROJECT_DIR }}/LocalHub.ipa
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ env.PROJECT_DIR }}/build.log
+          if-no-files-found: ignore
