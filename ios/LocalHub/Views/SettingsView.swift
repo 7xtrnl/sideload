@@ -83,7 +83,7 @@ struct SettingsView: View {
         } header: {
             Text("App refresh")
         } footer: {
-            Text("iOS decides when background refresh runs. LocalDevVPN must be connected. LocalHub refreshes apps that expire within 2 days. You can always refresh apps by hand.")
+            Text("iOS decides when background refresh runs. LocalDevVPN must be connected for background refresh. With WireGuard, keep LocalHub open and refresh by hand. LocalHub refreshes apps that expire within 2 days.")
         }
     }
 
@@ -107,7 +107,8 @@ struct SettingsView: View {
         Section {
             LabeledContent("Pairing file", value: model.hasPairingFile ? "Imported" : "Missing")
             PairingImportButton(title: model.hasPairingFile ? "Replace pairing file" : "Import pairing file")
-            LabeledContent("LocalDevVPN", value: model.deviceStatus.vpnConnected ? "Connected" : "Not connected")
+            LabeledContent("VPN tunnel", value: model.deviceStatus.vpnConnected ? "Connected" : "Not connected")
+            Button("Save WireGuard config") { model.saveWireGuardConfig() }
         } header: {
             Text("Device")
         }
@@ -139,7 +140,7 @@ struct SettingsView: View {
         } header: {
             Text("About")
         } footer: {
-            Text("LocalHub is an independent sideloading hub. It is not made by or connected to SideStore, AltStore, or Apple. LocalDevVPN is a separate app from the App Store.")
+            Text("LocalHub is an independent sideloading hub. It is not made by or connected to SideStore, AltStore, or Apple. LocalDevVPN and WireGuard are separate apps from the App Store.")
         }
     }
 

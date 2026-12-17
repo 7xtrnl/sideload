@@ -62,6 +62,7 @@ final class HubModel: ObservableObject {
     // MARK: Bootstrap
 
     func bootstrap() {
+        WireGuardConfig.exportToDocuments()
         hasPairingFile = DeviceService.shared.hasPairingFile
         loadLibrary()
         loadSources()
@@ -183,6 +184,19 @@ final class HubModel: ObservableObject {
         defer { busyTitle = nil }
         await DeviceService.shared.shutdown()
         await refreshDeviceStatus()
+    }
+
+    func saveWireGuardConfig() {
+        if WireGuardConfig.exportToDocuments() != nil {
+            log("Saved WireGuard config to Files: On My iPad > LocalHub > \(WireGuardConfig.fileName).")
+            notice = Notice(
+                kind: .success,
+                title: "WireGuard config saved",
+                message: "Open the Files app and look in On My iPad > LocalHub for \(WireGuardConfig.fileName). In WireGuard, tap + > Create from file or archive and pick it."
+            )
+        } else {
+            notice = Notice(kind: .error, title: "Could not save the WireGuard config", message: "Try again.")
+        }
     }
 
     private func ensureDeviceReadyForJob() async throws {

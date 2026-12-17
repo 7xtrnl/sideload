@@ -70,6 +70,8 @@ final class DeviceService: @unchecked Sendable {
     private let box = ConnectionStateBox()
     private let lock = NSLock()
     private var didStart = false
+    private var emproxyStarted = false
+    private var emproxyError: String?
     private let mountPath = AppPaths.documents.absoluteString
 
     private init() {}
@@ -80,6 +82,18 @@ final class DeviceService: @unchecked Sendable {
 
     var isVPNInterfacePresent: Bool { minimuxer.network.isUTunAvailable }
     var connectionSummary: String { box.summary }
+
+    var wireGuardServerRunning: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return emproxyStarted
+    }
+
+    var wireGuardServerError: String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return emproxyError
+    }
 
     var overridePeerIP: String {
         get { box.overrideTunnelPeerIp }
@@ -117,10 +131,10 @@ final class DeviceService: @unchecked Sendable {
         let isRP = rpKeys.allSatisfy { plist[$0] != nil }
         let isLockdown = lockdownKeys.allSatisfy { plist[$0] != nil }
         if isRP && isLockdown {
-            throw HubError.pairing("This pairing file has both formats. Use a standard pairing file from iloader, AltServer, or JitterbugPair.")
+            throw HubError.pairing("This pairing file has both formats. Use a pairing file from the Local Sideloader on your PC.")
         }
         guard isRP || isLockdown else {
-            throw HubError.pairing("This pairing file is missing required keys. Use a lockdown pairing file (from iloader, AltServer, or JitterbugPair) or a remote pairing file.")
+            throw HubError.pairing("This pairing file is missing required keys. Use a pairing file from the Local Sideloader on your PC.")
         }
     }
 
@@ -152,6 +166,7 @@ final class DeviceService: @unchecked Sendable {
         lock.unlock()
         if already { return }
         await bindConnection()
+        await startWireGuardServerIfNeeded()
         do {
             try await minimuxer.core.start(pairingFile: content, mountPath: mountPath)
             lock.lock()
@@ -159,6 +174,35 @@ final class DeviceService: @unchecked Sendable {
             lock.unlock()
         } catch {
             throw HubError.device(DeviceService.describe(error))
+        }
+    }
+
+    /// Starts minimuxer's EMProxy server so the WireGuard app (SideStore.conf) can
+    /// reach the device through the loopback tunnel. It is harmless when LocalDevVPN
+    /// is used instead. A failure is kept for the UI and does not block LocalDevVPN.
+    private func startWireGuardServerIfNeeded() async {
+        lock.lock()
+        let already = emproxyStarted
+        lock.unlock()
+        if already { return }
+
+        let override = box.overrideTunnelPeerIp.trimmingCharacters(in: .whitespacesAndNewlines)
+        let discovered = (box.tunnelPeerIp ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let peer = !override.isEmpty ? override : (!discovered.isEmpty ? discovered : "10.7.0.1")
+        // Without a VPN tunnel there is nothing to wake yet. The server still binds and
+        // answers WireGuard handshakes as soon as the tunnel is turned on.
+        let vpnPresent = minimuxer.network.isUTunAvailable
+        minimuxer.emproxy.setHandshakeClient(host: peer, port: MinimuxerConstants.lockdowndPort, enabled: vpnPresent && !peer.isEmpty)
+        do {
+            try await minimuxer.emproxy.start(host: MinimuxerConstants.empServerHost, port: MinimuxerConstants.empServerPort)
+            lock.lock()
+            emproxyStarted = true
+            emproxyError = nil
+            lock.unlock()
+        } catch {
+            lock.lock()
+            emproxyError = error.localizedDescription
+            lock.unlock()
         }
     }
 
@@ -179,6 +223,8 @@ final class DeviceService: @unchecked Sendable {
         } catch {
             return ReadyResult(ready: false, udid: nil, vpnPresent: vpn, errorText: error.localizedDescription)
         }
+        // Re-scan the tunnel peer now that the VPN and the WireGuard server are up.
+        await minimuxer.network.refreshEndpoint()
         let result = await minimuxer.core.isReady(withNetworkCheck: false, withDDIMountCheck: false)
         switch result {
         case .failure(let error):
@@ -197,7 +243,7 @@ final class DeviceService: @unchecked Sendable {
         guard let error = error as? MinimuxerError else { return error.localizedDescription }
         switch error {
         case .noVPN:
-            return "LocalDevVPN is not connected. Open LocalDevVPN and tap Connect."
+            return "No VPN tunnel is connected. Turn on LocalDevVPN (if installed) or WireGuard with the SideStore config, then tap Check connection."
         case .invalidVPN(let reason):
             return "VPN tunnel problem. \(reason)"
         case .noConnection:
@@ -254,7 +300,13 @@ final class DeviceService: @unchecked Sendable {
     func shutdown() async {
         _ = try? await minimuxer.core.stop()
         lock.lock()
+        let hadProxy = emproxyStarted
+        emproxyStarted = false
+        emproxyError = nil
         didStart = false
         lock.unlock()
+        if hadProxy {
+            _ = try? await minimuxer.emproxy.stop()
+        }
     }
 }

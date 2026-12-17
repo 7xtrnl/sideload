@@ -20,7 +20,8 @@ private final class TaskCompletionState: @unchecked Sendable {
 }
 
 /// Registers and schedules background refresh of installed apps.
-/// iOS decides when the task runs. LocalDevVPN must be connected for it to work.
+/// iOS decides when the task runs. LocalDevVPN must be connected for it to work;
+/// background refresh cannot use the WireGuard loopback because LocalHub is suspended.
 enum BackgroundRefreshManager {
     static let taskIdentifier = "com.localhub.app.refresh"
 

@@ -220,6 +220,36 @@ struct InlineNoticeBanner: View {
     }
 }
 
+/// Shared help text and buttons for the loopback VPN (LocalDevVPN or WireGuard).
+/// Use `.card()` on it where needed.
+struct WireGuardHelpContent: View {
+    @EnvironmentObject var model: HubModel
+
+    static let steps = "WireGuard steps:\n1. Install WireGuard from the App Store (free).\n2. Tap Save WireGuard config. The file is saved in Files under On My iPad > LocalHub.\n3. Open WireGuard, tap +, select Create from file or archive, and pick SideStore.conf.\n4. Allow the VPN configuration and turn the tunnel on.\n5. Come back to LocalHub and tap Check connection.\n6. Keep LocalHub open while it installs or refreshes apps."
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Loopback VPN", systemImage: "lock.shield.fill")
+                .font(.headline)
+            Text("LocalHub reaches this device through a loopback VPN. LocalDevVPN is no longer on the App Store. If you still have it installed, turn it on. Otherwise use WireGuard with the SideStore config.")
+                .font(.footnote)
+                .foregroundColor(.secondary)
+            Text(Self.steps)
+                .font(.footnote)
+                .foregroundColor(.secondary)
+            HStack(spacing: 12) {
+                Link("Get WireGuard", destination: URL(string: "https://apps.apple.com/app/wireguard/id1441195209")!)
+                    .font(.footnote.weight(.semibold))
+                Button("Save WireGuard config") { model.saveWireGuardConfig() }
+                    .buttonStyle(.bordered)
+            }
+            Text("Only one VPN can be active at a time. If another VPN is on, turn it off first. On iPadOS 26.4 or newer, the pairing file must be a Remote Pairing file from the Local Sideloader.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+        }
+    }
+}
+
 func shortUDID(_ udid: String) -> String {
     guard udid.count > 12 else { return udid }
     return "\(udid.prefix(8))…\(udid.suffix(4))"

@@ -38,7 +38,8 @@ struct DeviceView: View {
                 .font(.footnote)
                 .foregroundColor(.secondary)
             VStack(alignment: .leading, spacing: 8) {
-                InfoRow(label: "LocalDevVPN tunnel", value: model.deviceStatus.vpnConnected ? "Connected" : "Not connected")
+                InfoRow(label: "VPN tunnel", value: model.deviceStatus.vpnConnected ? "Connected" : "Not connected")
+                InfoRow(label: "WireGuard server", value: DeviceService.shared.wireGuardServerRunning ? "Running" : "Off")
                 InfoRow(label: "Device reachable", value: model.deviceStatus.reachable ? "Yes" : "No")
                 InfoRow(label: "Pairing file", value: model.hasPairingFile ? "Imported" : "Missing")
                 InfoRow(label: "Tunnel", value: DeviceService.shared.connectionSummary)
@@ -81,7 +82,7 @@ struct DeviceView: View {
                 .font(.headline)
             Text(model.hasPairingFile ? "A pairing file is saved on this device." : "No pairing file yet.")
                 .font(.subheadline.weight(.semibold))
-            Text("Make a pairing file on a computer with iloader, AltServer, or JitterbugPair. Send it to this device, then import it here. LocalHub accepts lockdown pairing files and remote pairing files.")
+            Text("Connect the device to your PC with the Local Sideloader, open Step 1, and select Create pairing file. Send the file to this device, then import it here. LocalHub accepts lockdown pairing files and remote pairing files.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
             PairingImportButton(title: model.hasPairingFile ? "Replace pairing file" : "Import pairing file")
@@ -91,19 +92,12 @@ struct DeviceView: View {
 
     private var vpnCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("LocalDevVPN", systemImage: "lock.shield.fill")
-                .font(.headline)
-            Text("LocalHub uses LocalDevVPN to reach this device. LocalDevVPN is a free app from the App Store.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
-            Text("1. Install LocalDevVPN from the App Store.\n2. Open LocalDevVPN and tap Connect.\n3. Allow the VPN configuration when iOS asks.\n4. Come back to LocalHub and tap Check connection.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
-            Link("Open LocalDevVPN in the App Store", destination: URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!)
-                .font(.footnote.weight(.semibold))
-            Text("Only one VPN can be active at a time. If another VPN is on, turn it off first.")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            WireGuardHelpContent()
+            if let proxyError = DeviceService.shared.wireGuardServerError, !proxyError.isEmpty, !DeviceService.shared.wireGuardServerRunning {
+                Text("WireGuard server did not start: \(proxyError). If SideStore is open, close it and tap Reconnect.")
+                    .font(.caption)
+                    .foregroundColor(.orange)
+            }
         }
         .card()
     }

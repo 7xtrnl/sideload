@@ -86,16 +86,20 @@ struct HomeView: View {
                 .font(.headline)
             setupRow(
                 done: model.deviceStatus.vpnConnected,
-                title: "1. Connect LocalDevVPN",
-                detail: "Install LocalDevVPN from the App Store, open it, and tap Connect."
+                title: "1. Turn on the loopback VPN",
+                detail: "Use LocalDevVPN if you still have it. Otherwise install WireGuard and add the SideStore config from Files."
             ) {
-                Link("Get LocalDevVPN", destination: URL(string: "https://apps.apple.com/app/localdevvpn/id6755608044")!)
-                    .buttonStyle(.bordered)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Link("Get WireGuard", destination: URL(string: "https://apps.apple.com/app/wireguard/id1441195209")!)
+                        .buttonStyle(.bordered)
+                    Button("Save config") { model.saveWireGuardConfig() }
+                        .buttonStyle(.bordered)
+                }
             }
             setupRow(
                 done: model.hasPairingFile,
                 title: "2. Import pairing file",
-                detail: "Use iloader, AltServer, or JitterbugPair on a computer to make a pairing file."
+                detail: "Use the Local Sideloader on your PC to create a pairing file, then import it here."
             ) {
                 PairingImportButton(title: "Import")
             }

@@ -10,14 +10,14 @@ struct SetupGuideView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     guideCard(
                         number: 1,
-                        title: "Install LocalDevVPN",
-                        text: "LocalHub connects to your device through LocalDevVPN (a free App Store app). Install it, open it, and tap Connect. Allow the VPN configuration when iOS asks. Only one VPN can be active at a time.",
+                        title: "Turn on the loopback VPN",
+                        text: "LocalHub connects to your device through a loopback VPN. LocalDevVPN is no longer on the App Store. If you still have it installed, open it and tap Connect. Otherwise install WireGuard (free) and add the SideStore config from the card below. Only one VPN can be active at a time.",
                         done: model.deviceStatus.vpnConnected
                     )
                     guideCard(
                         number: 2,
                         title: "Make a pairing file",
-                        text: "A pairing file lets LocalHub talk to your device. Make one on a computer with iloader, AltServer, or JitterbugPair. Then send the file to your iPad (AirDrop, iCloud Drive, or Files) and import it in LocalHub.",
+                        text: "A pairing file lets LocalHub talk to your device. Connect the device to your PC with the Local Sideloader, open Step 1, and select Create pairing file. Send the file to this iPad (AirDrop, iCloud Drive, or Files), then import it in LocalHub.",
                         done: model.hasPairingFile
                     )
                     guideCard(
@@ -38,10 +38,12 @@ struct SetupGuideView: View {
                         text: "Go to Home or Apps, tap Install .ipa, and pick an .ipa file from Files. LocalHub signs it with your certificate and installs it on this device. You can also add app sources (AltStore / SideStore JSON format) in Sources.",
                         done: !model.apps.isEmpty
                     )
+                    WireGuardHelpContent()
+                        .card()
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Good to know")
                             .font(.headline)
-                        Text("• LocalDevVPN must be connected when you install, refresh, or remove apps.\n• Refresh apps before they expire. Use Refresh all or turn on background refresh in Settings.\n• LocalHub needs internet access to reach Apple servers.\n• Apps signed with a free Apple ID stop working after 7 days until you sign them again.")
+                        Text("• A VPN tunnel must be connected when you install, refresh, or remove apps. With WireGuard, keep LocalHub open while it works.\n• Refresh apps before they expire. Use Refresh all or turn on background refresh in Settings.\n• LocalHub needs internet access to reach Apple servers.\n• Apps signed with a free Apple ID stop working after 7 days until you sign them again.\n• LocalHub itself also expires after 7 days. Refresh LocalHub from the Local Sideloader on your PC (Library > Refresh).")
                             .font(.footnote)
                             .foregroundColor(.secondary)
                     }
