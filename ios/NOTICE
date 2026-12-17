@@ -1,0 +1,31 @@
+LocalHub
+Copyright (C) 2026 LocalHub contributors
+
+LocalHub is free software: you can redistribute it and/or modify it under the
+terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See LICENSE.
+
+LocalHub includes or links the following third-party components:
+
+1. SideSign
+   Source: https://github.com/SideStore/SideSign
+   License: GNU General Public License v3.0
+   Used for: app bundle signing, Apple Developer Portal API, anisette data.
+
+2. minimuxer
+   Source: https://github.com/SideStore/minimuxer
+   License: GNU Affero General Public License v3.0
+   Used for: on-device device connection (LocalDevVPN tunnel) and app install/remove.
+
+3. Swift Package dependencies of SideSign and minimuxer
+   (for example CodeSignKit, GSACryptoKit, AnisetteKit, swift-crypto,
+   libdeflate, ZIPFoundation, DeviceGateway, Common, EMProxy).
+   Their licenses are in the respective package repositories, which are
+   fetched by scripts/fetch-deps.sh during the build.
+
+LocalDevVPN is a separate application from the App Store. It is not part of
+LocalHub and is not covered by this license.
+
+LocalHub is an independent project. It is not affiliated with SideStore,
+AltStore, or Apple Inc.
